@@ -1,0 +1,36 @@
+groups:
+  - name: demo-service-alerts
+    interval: 5s
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[1m]))
+          / clamp_min(sum(rate(http_requests_total[1m])), 0.001) > 0.10
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая доля HTTP 5xx"
+          description: "Более 10% HTTP-запросов завершаются ошибками 5xx в течение 10 секунд."
+
+      - alert: HighRequestRate
+        expr: sum(rate(http_requests_total[30s])) > 1
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Всплеск интенсивности запросов"
+          description: "Сервис получает более 1 запроса в секунду в течение 10 секунд."
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket[1m]))
+          ) > 0.8
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Вырос p95 времени ответа"
+          description: "95-й перцентиль времени ответа выше 0.8 секунды в течение 10 секунд."

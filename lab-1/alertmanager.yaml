@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 1m
+
+route:
+  receiver: local-webhook
+  group_by: [alertname]
+  group_wait: 2s
+  group_interval: 10s
+  repeat_interval: 1h
+
+receivers:
+  - name: local-webhook
+    webhook_configs:
+      - url: http://webhook:9000/alerts
+        send_resolved: true

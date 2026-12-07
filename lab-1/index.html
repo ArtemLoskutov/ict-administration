@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тестовый сервис</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; }
+    h1 { margin-bottom: 8px; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+    button { padding: 12px 18px; border: 0; border-radius: 6px; color: white; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .error { background: #c0392b; }
+    .slow { background: #b9770e; }
+    .load { background: #2471a3; }
+    #result { padding: 14px; border: 1px solid #ccc; border-radius: 6px; min-height: 48px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Тестовый HTTP-сервис</h1>
+  <p>Выбери сценарий, чтобы проверить обработку запросов.</p>
+
+  <div class="buttons">
+    <button class="error" onclick="runScenario('error', this)">Создать ошибку</button>
+    <button class="slow" onclick="runScenario('slow', this)">Создать задержку</button>
+    <button class="load" onclick="runScenario('load', this)">Нагрузка</button>
+  </div>
+
+  <div id="result">Результат выполнения появится здесь.</div>
+
+  <script>
+    const resultBox = document.getElementById('result');
+
+    async function post(url) {
+      const response = await fetch(url, { method: 'POST' });
+      let data = {};
+      try {
+        data = await response.json();
+      } catch (_) {
+      }
+      return { status: response.status, data };
+    }
+
+    async function runScenario(name, button) {
+      button.disabled = true;
+      resultBox.textContent = 'Выполняется...';
+
+      try {
+        if (name === 'error') {
+          const results = await Promise.all(
+            Array.from({ length: 5 }, () => post('/api/error'))
+          );
+          const errors = results.filter(result => result.status >= 500).length;
+          resultBox.textContent = `Готово. Ошибочных ответов: ${errors} из 5.`;
+        } else if (name === 'slow') {
+          const results = await Promise.all(
+            Array.from({ length: 5 }, () => post('/api/slow'))
+          );
+          const delays = results.map(result => result.data.delay_seconds).join(', ');
+          resultBox.textContent = `Готово. Задержки запросов (сек): ${delays}.`;
+        } else if (name === 'load') {
+          const result = await post('/api/load');
+          resultBox.textContent =
+            `Готово. Отправлено запросов: ${result.data.requests_sent}. ` +
+            `Успешно: ${result.data.successful}. Ошибок: ${result.data.failed}.`;
+        }
+      } catch (error) {
+        resultBox.textContent = 'Не удалось выполнить запрос: ' + error;
+      } finally {
+        button.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
