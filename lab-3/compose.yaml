@@ -1,0 +1,148 @@
+name: lab4
+services:
+  primary:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
+      MONITOR_PASSWORD: ${MONITOR_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - listen_addresses=*
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=3
+      - -c
+      - wal_keep_size=256MB
+      - -c
+      - password_encryption=scram-sha-256
+    ports:
+      - "5433:5432"
+    volumes:
+      - primary-data:/var/lib/postgresql/data
+      - ./01-init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  replica:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: ${POSTGRES_DB}
+      PRIMARY_HOST: primary
+      PRIMARY_PORT: 5432
+      REPLICATION_USER: replicator
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - listen_addresses=*
+      - -c
+      - hot_standby=on
+      - -c
+      - recovery_min_apply_delay=${REPLICA_APPLY_DELAY:-5s}
+    ports:
+      - "5434:5432"
+    volumes:
+      - replica-data:/var/lib/postgresql/data
+    depends_on:
+      primary:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ./app
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      APP_USER: app_user
+      APP_PASSWORD: ${APP_PASSWORD}
+      WRITE_DB_HOST: ${WRITE_DB_HOST:-primary}
+      READ_DB_HOST: replica
+      LOAD_ROWS: ${LOAD_ROWS:-2000}
+    ports:
+      - "8000:8000"
+    depends_on:
+      replica:
+        condition: service_healthy
+    restart: unless-stopped
+
+  exporter-primary:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      DATA_SOURCE_USER: monitor_user
+      DATA_SOURCE_PASS: ${MONITOR_PASSWORD}
+    command:
+      - --datasource.uri=postgresql://primary:5432/${POSTGRES_DB}?sslmode=disable
+    depends_on:
+      primary:
+        condition: service_healthy
+    restart: unless-stopped
+
+  exporter-replica:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    environment:
+      DATA_SOURCE_USER: monitor_user
+      DATA_SOURCE_PASS: ${MONITOR_PASSWORD}
+    command:
+      - --datasource.uri=postgresql://replica:5432/${POSTGRES_DB}?sslmode=disable
+    depends_on:
+      replica:
+        condition: service_healthy
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ./alerts.yaml:/etc/prometheus/alerts.yaml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - exporter-primary
+      - exporter-replica
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana-dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
+      - ./postgresql-dashboard.json:/var/lib/grafana/dashboards/postgresql-dashboard.json:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  primary-data:
+  replica-data:
+  prometheus-data:
+  grafana-data:

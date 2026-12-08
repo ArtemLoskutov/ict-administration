@@ -1,0 +1,29 @@
+groups:
+  - name: postgres-replication-alerts
+    rules:
+      - alert: PostgreSQLPrimaryUnavailable
+        expr: pg_up{job="postgres-primary"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL Primary is unavailable"
+          description: "Exporter cannot connect to the configured Primary node."
+
+      - alert: PostgreSQLReplicaUnavailable
+        expr: pg_up{job="postgres-replica"} == 0
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL Replica is unavailable"
+          description: "Exporter cannot connect to the configured Replica node."
+
+      - alert: PostgreSQLReplicationLagHigh
+        expr: pg_stat_replication_pg_wal_lsn_diff{job="postgres-primary"} > 1048576
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL replication lag is high"
+          description: "More than 1 MiB of WAL separates the Primary from the standby replay position."

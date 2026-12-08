@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PostgreSQL — Primary / Replica</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f8; color: #20252b; margin: 0; padding: 28px; }
+    main { max-width: 1050px; margin: auto; }
+    h1 { margin-top: 0; }
+    .muted { color: #66717d; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .card { background: white; border: 1px solid #dce2e8; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .status { font-weight: bold; }
+    .ok { color: #18834b; }
+    .bad { color: #bd3434; }
+    .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 14px 0; }
+    .product { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border: 1px solid #dce2e8; border-radius: 9px; background: #fafbfc; cursor: pointer; }
+    .product input { width: auto; margin-top: 3px; }
+    .product strong { display: block; margin-bottom: 4px; }
+    .product small { color: #66717d; }
+    .number-input { padding: 9px; border: 1px solid #ccd3da; border-radius: 7px; width: 100px; }
+    button { padding: 10px 15px; border: 0; border-radius: 7px; cursor: pointer; background: #245b91; color: white; margin: 5px 5px 5px 0; }
+    button.secondary { background: #586575; }
+    table { border-collapse: collapse; width: 100%; background: white; }
+    th, td { text-align: left; padding: 9px; border-bottom: 1px solid #e5e9ed; }
+    th { background: #f0f3f6; }
+    #notice { min-height: 22px; }
+    @media (max-width: 650px) { body { padding: 14px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Космическая доставка</h1>
+
+  <section class="grid">
+    <div class="card">
+      <h3>Куда пишем</h3>
+      <div id="writeStatus" class="status">Проверяем...</div>
+      <div id="writeDetails" class="muted"></div>
+    </div>
+    <div class="card">
+      <h3>Откуда читаем</h3>
+      <div id="readStatus" class="status">Проверяем...</div>
+      <div id="readDetails" class="muted"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Создать запись</h2>
+    <p class="muted">Выбери товары для космической доставки. Можно отметить несколько позиций.</p>
+    <div class="products">
+      <label class="product">
+        <input type="checkbox" name="item" value="coconut">
+        <span><strong>Кокос</strong><small>Кокос.</small></span>
+      </label>
+      <label class="product">
+        <input type="checkbox" name="item" value="space-tesla">
+        <span><strong>Космическая Tesla Roadster</strong><small>Электромобиль для рекламного тура по Солнечной системе.</small></span>
+      </label>
+      <label class="product">
+        <input type="checkbox" name="item" value="nanosatellite">
+        <span><strong>Наноспутник «Орбита-7»</strong><small>Спутник для наблюдения за Землёй и сбора телеметрии.</small></span>
+      </label>
+    </div>
+    <button onclick="createRecord()">Создать запись</button>
+    <hr style="border: 0; border-top: 1px solid #e5e9ed; margin: 18px 0">
+    <label for="loadCount">Количество записей для нагрузки:</label>
+    <input id="loadCount" class="number-input" type="number" min="1" max="10000" value="2000">
+    <button class="secondary" onclick="createLoad()">Налить нагрузку</button>
+    <p id="notice" class="muted"></p>
+  </section>
+
+  <section class="card">
+    <h2>Записи с Replica</h2>
+    <p id="recordsInfo" class="muted">Ожидание данных...</p>
+    <table>
+      <thead><tr><th>ID</th><th>Сообщение</th><th>Создано</th></tr></thead>
+      <tbody id="records"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+  async function request(url, options = {}) {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Ошибка запроса");
+    return data;
+  }
+
+  function showNode(prefix, node) {
+    const status = document.getElementById(prefix + "Status");
+    const details = document.getElementById(prefix + "Details");
+    if (node.available) {
+      status.textContent = `Доступна — ${node.role}`;
+      status.className = "status ok";
+      details.textContent = `Хост: ${node.host}; записей: ${node.record_count}`;
+    } else {
+      status.textContent = "Недоступна";
+      status.className = "status bad";
+      details.textContent = `Хост: ${node.host}; ${node.error}`;
+    }
+  }
+
+  async function refreshStatus() {
+    try {
+      const data = await request("/api/status");
+      showNode("write", data.write_target);
+      showNode("read", data.read_target);
+      document.getElementById("loadCount").value = data.load_rows;
+    } catch (error) {
+      document.getElementById("notice").textContent = error.message;
+    }
+  }
+
+  async function refreshRecords() {
+    try {
+      const data = await request("/api/records");
+      const body = document.getElementById("records");
+      body.replaceChildren();
+      for (const record of data.records) {
+        const row = document.createElement("tr");
+        for (const value of [record.id, record.message, new Date(record.created_at).toLocaleString()]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        }
+        body.appendChild(row);
+      }
+      document.getElementById("recordsInfo").textContent =
+        `Источник: ${data.source}; показано записей: ${data.count}.`;
+    } catch (error) {
+      document.getElementById("recordsInfo").textContent = error.message;
+    }
+  }
+
+  async function createRecord() {
+    const items = Array.from(document.querySelectorAll('input[name="item"]:checked'))
+      .map((input) => input.value);
+    if (items.length === 0) {
+      document.getElementById("notice").textContent = "Выбери хотя бы один товар.";
+      return;
+    }
+    try {
+      const data = await request("/api/records", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({items})
+      });
+      document.getElementById("notice").textContent = `${data.message}: ID ${data.record.id}; ${data.record.message}`;
+      document.querySelectorAll('input[name="item"]').forEach((input) => { input.checked = false; });
+      refreshStatus();
+      refreshRecords();
+    } catch (error) {
+      document.getElementById("notice").textContent = error.message;
+    }
+  }
+
+  async function createLoad() {
+    try {
+      const count = Number(document.getElementById("loadCount").value);
+      const data = await request("/api/load", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({count})
+      });
+      document.getElementById("notice").textContent =
+        `${data.message}. Создано строк: ${data.inserted}.`;
+      refreshRecords();
+    } catch (error) {
+      document.getElementById("notice").textContent = error.message;
+    }
+  }
+
+  refreshStatus();
+  refreshRecords();
+  setInterval(refreshStatus, 2000);
+  setInterval(refreshRecords, 1000);
+</script>
+</body>
+</html>

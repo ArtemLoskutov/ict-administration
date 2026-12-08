@@ -1,0 +1,54 @@
+{
+  "id": null,
+  "uid": "postgres-replication-lab",
+  "title": "PostgreSQL — Primary / Replica",
+  "tags": ["postgresql", "replication", "lab"],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5s",
+  "time": {"from": "now-15m", "to": "now"},
+  "annotations": {"list": []},
+  "panels": [
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5},
+      "id": 1,
+      "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"expr": "pg_up{job=\"postgres-primary\"}", "legendFormat": "Primary", "refId": "A"}],
+      "title": "Доступность главной БД",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 5},
+      "id": 2,
+      "options": {"colorMode": "value", "graphMode": "none", "justifyMode": "center", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"expr": "pg_up{job=\"postgres-replica\"}", "legendFormat": "Replica", "refId": "A"}],
+      "title": "Доступность реплики",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0}, "overrides": []},
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "id": 3,
+      "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+      "targets": [{"expr": "pg_replication_lag_seconds{job=\"postgres-replica\"}", "legendFormat": "replica replay age", "refId": "A"}],
+      "title": "Задержка между главной БД и репликой в секундах",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "bytes", "min": 0}, "overrides": []},
+      "gridPos": {"x": 0, "y": 8, "w": 24, "h": 8},
+      "id": 4,
+      "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "single"}},
+      "targets": [{"expr": "pg_stat_replication_pg_wal_lsn_diff{job=\"postgres-primary\"}", "legendFormat": "WAL bytes behind", "refId": "A"}],
+      "title": "Задержка между главной БД и репликой в байтах",
+      "type": "timeseries"
+    }
+  ]
+}
