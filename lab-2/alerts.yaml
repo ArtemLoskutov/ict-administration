@@ -1,0 +1,29 @@
+groups:
+  - name: kafka-lab-alerts
+    rules:
+      - alert: HighOrdersConsumerLag
+        expr: sum(kafka_consumergroup_lag_sum{topic="orders", consumergroup="pickers"}) > 10
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Picker group is falling behind"
+          description: "More than 10 orders are waiting to be processed."
+
+      - alert: NoActivePickers
+        expr: absent(kafka_consumergroup_members{consumergroup="pickers"}) or sum(kafka_consumergroup_members{consumergroup="pickers"}) < 1
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "No active picker consumers"
+          description: "The pickers consumer group has no active members."
+
+      - alert: KafkaBrokerUnavailable
+        expr: absent(kafka_brokers) or kafka_brokers < 1
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Kafka broker is unavailable"
+          description: "Kafka Exporter cannot see an available broker."

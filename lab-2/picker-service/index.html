@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сервис приёмки</title>
+  <style>
+    body { max-width: 900px; margin: 30px auto; padding: 0 16px; font: 16px Arial, sans-serif; color: #222; }
+    p { margin: 8px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    th, td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+    th { background: #f5f5f5; }
+    .muted { color: #666; }
+    #error { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Сервис приёмки</h1>
+  <p>Экземпляр: <strong id="instance">—</strong></p>
+  <p>Состояние: <strong id="status">загрузка...</strong></p>
+  <p>Группа потребителей: <strong id="group">—</strong></p>
+  <p>Назначенные партиции: <strong id="partitions">—</strong></p>
+  <p>Обработано заказов: <strong id="count">0</strong></p>
+  <p id="current" class="muted">Сейчас заказ не обрабатывается.</p>
+  <p id="error"></p>
+
+  <h2>Последние принятые заказы</h2>
+  <table>
+    <thead><tr><th>Заказ</th><th>Груз</th><th>Partition</th><th>Offset</th><th>Сборщик</th></tr></thead>
+    <tbody id="orders"><tr><td colspan="5" class="muted">Заказов пока нет.</td></tr></tbody>
+  </table>
+
+<script>
+async function refresh() {
+  try {
+    const response = await fetch("/api/status");
+    const data = await response.json();
+    document.getElementById("instance").textContent = data.instance;
+    document.getElementById("status").textContent = data.status;
+    document.getElementById("group").textContent = data.group_id;
+    document.getElementById("partitions").textContent = data.assigned_partitions
+      .map((item) => item.partition).join(", ") || "нет";
+    document.getElementById("count").textContent = data.processed_count;
+    document.getElementById("current").textContent = data.current_order
+      ? `Сейчас обрабатывается ${data.current_order}` : "Сейчас заказ не обрабатывается.";
+    document.getElementById("error").textContent = data.last_error || "";
+
+    const body = document.getElementById("orders");
+    body.replaceChildren();
+    for (const order of data.recent_orders) {
+      const row = document.createElement("tr");
+      const values = [
+        order.order_id,
+        order.items.map((item) => item.name).join(", "),
+        order.partition,
+        order.offset,
+        order.instance
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      }
+      body.appendChild(row);
+    }
+    if (data.recent_orders.length === 0) {
+      body.innerHTML = '<tr><td colspan="5" class="muted">Заказов пока нет.</td></tr>';
+    }
+  } catch (error) {
+    document.getElementById("error").textContent = `Ошибка обновления: ${error.message}`;
+  }
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
