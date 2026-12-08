@@ -89,7 +89,7 @@ services:
       DATA_SOURCE_USER: monitor_user
       DATA_SOURCE_PASS: ${MONITOR_PASSWORD}
     command:
-      - --datasource.uri=postgresql://primary:5432/${POSTGRES_DB}?sslmode=disable
+      - --datasource.uri=primary:5432/${POSTGRES_DB}?sslmode=disable
     depends_on:
       primary:
         condition: service_healthy
@@ -101,7 +101,7 @@ services:
       DATA_SOURCE_USER: monitor_user
       DATA_SOURCE_PASS: ${MONITOR_PASSWORD}
     command:
-      - --datasource.uri=postgresql://replica:5432/${POSTGRES_DB}?sslmode=disable
+      - --datasource.uri=replica:5432/${POSTGRES_DB}?sslmode=disable
     depends_on:
       replica:
         condition: service_healthy
