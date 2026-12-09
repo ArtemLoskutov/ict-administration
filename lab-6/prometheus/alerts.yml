@@ -1,0 +1,29 @@
+groups:
+  - name: n8n-alerts
+    rules:
+      - alert: N8nUnavailable
+        expr: up{job="n8n"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "n8n is unavailable"
+          description: "Prometheus cannot scrape the n8n metrics endpoint for more than one minute."
+
+      - alert: N8nHighMemory
+        expr: process_resident_memory_bytes{job="n8n"} > 1200 * 1024 * 1024
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "n8n uses a lot of memory"
+          description: "Resident memory has exceeded 1.2 GiB for five minutes."
+
+      - alert: N8nEventLoopLag
+        expr: nodejs_eventloop_lag_seconds{job="n8n"} > 0.1
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "n8n event loop is delayed"
+          description: "Node.js event loop lag has exceeded 100 ms for three minutes."
