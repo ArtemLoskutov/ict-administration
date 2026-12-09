@@ -1,0 +1,7 @@
+{
+  "owner": "YOUR_GITHUB_OWNER",
+  "repo": "YOUR_TEST_REPOSITORY",
+  "release_version": "v1.0.0",
+  "requested_by": "devops-student",
+  "release_notes": "Проверка готовности тестового релиза космической доставки."
+}
