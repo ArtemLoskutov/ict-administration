@@ -34,7 +34,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "process_resident_memory_bytes{job=\"n8n\"}",
+          "expr": "n8n_process_resident_memory_bytes{job=\"n8n\"}",
           "legendFormat": "RSS MiB"
         }
       ],
@@ -74,7 +74,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(process_cpu_user_seconds_total{job=\"n8n\"}[5m]) + rate(process_cpu_system_seconds_total{job=\"n8n\"}[5m])",
+          "expr": "rate(n8n_process_cpu_user_seconds_total{job=\"n8n\"}[5m]) + rate(n8n_process_cpu_system_seconds_total{job=\"n8n\"}[5m])",
           "legendFormat": "CPU cores"
         }
       ],
@@ -114,7 +114,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "nodejs_eventloop_lag_seconds{job=\"n8n\"}",
+          "expr": "n8n_nodejs_eventloop_lag_seconds{job=\"n8n\"}",
           "legendFormat": "Event loop lag"
         }
       ],

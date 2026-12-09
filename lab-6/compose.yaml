@@ -48,10 +48,12 @@ services:
     image: mcp/filesystem:latest
     container_name: lab7-filesystem-mcp
     restart: unless-stopped
-    command: ["--transport", "streamable-http", "--read-only-dir", "/skills", "/projects"]
-    environment:
-      HOST: 0.0.0.0
-      PORT: "3001"
+    entrypoint: [""]
+    command: >
+      npx -y supergateway
+      --stdio "node /app/dist/index.js /projects /skills"
+      --outputTransport streamableHttp
+      --port 3001
     volumes:
       - ./data:/projects
       - ./skills:/skills:ro

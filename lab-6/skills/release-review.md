@@ -12,7 +12,7 @@ Prepare a short, evidence-based release readiness report for Orbit Delivery.
 
 ## Required sequence
 1. Validate that the repository owner, repository name, and release version are present.
-2. Read `/projects/release-checklist.md` using the Filesystem MCP tool `read_text_file`.
+2. Read `/projects/release-checklist.md` using the Filesystem MCP tool `read_file`.
 3. Use GitHub MCP `list_pull_requests` to list open pull requests (`state=open`, `perPage` no more than 50).
 4. Use GitHub MCP `list_commits` to inspect up to 20 recent commits.
 5. Use GitHub MCP `actions_list` with `method=list_workflow_runs` to inspect recent CI runs.
