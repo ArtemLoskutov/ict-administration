@@ -1,0 +1,57 @@
+stages:
+  - test
+  - package
+
+variables:
+  # The lab uses a local self-signed certificate. Do not use this setting in production.
+  GIT_SSL_NO_VERIFY: "true"
+
+unit-tests:
+  stage: test
+  tags: [k8s-dynamic]
+  image: python:3.12-alpine
+  script:
+    - pip install --no-cache-dir -r requirements.txt
+    - python -m unittest discover -s tests -v
+    - echo "Unit tests ran in pod $(hostname)"
+    - sleep 15
+
+syntax-check:
+  stage: test
+  tags: [k8s-dynamic]
+  image: python:3.12-alpine
+  script:
+    - python -m compileall -q app tests
+    - test -f Dockerfile
+    - test -f requirements.txt
+    - echo "Source syntax is valid in pod $(hostname)"
+    - sleep 15
+
+dependency-check:
+  stage: test
+  tags: [k8s-dynamic]
+  image: python:3.12-alpine
+  script:
+    - pip install --no-cache-dir -r requirements.txt
+    - pip check
+    - echo "Dependencies are consistent in pod $(hostname)"
+    - sleep 15
+
+build-and-push:
+  stage: package
+  tags: [docker-static]
+  image: docker:29-cli
+  services:
+    - name: docker:29-dind
+      alias: docker
+      command: ["--tls=false", "--insecure-registry=gitlab.test:5050"]
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
+  script:
+    - docker info
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - echo "Published $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"

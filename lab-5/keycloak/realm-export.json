@@ -1,0 +1,54 @@
+{
+  "realm": "lab6",
+  "enabled": true,
+  "displayName": "Lab 6 Platform",
+  "roles": {
+    "realm": [
+      { "name": "grafana-admin", "description": "Grafana organization administrator" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "gitlab",
+      "name": "GitLab",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "gitlab-lab-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["https://gitlab.test/users/auth/openid_connect/callback"],
+      "webOrigins": ["https://gitlab.test"],
+      "defaultClientScopes": ["profile", "email", "roles", "web-origins"]
+    },
+    {
+      "clientId": "grafana",
+      "name": "Grafana",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "grafana-lab-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:3000/login/generic_oauth"],
+      "webOrigins": ["http://localhost:3000"],
+      "defaultClientScopes": ["profile", "email", "roles", "web-origins"]
+    }
+  ],
+  "users": [
+    {
+      "username": "student",
+      "enabled": true,
+      "email": "student@example.local",
+      "emailVerified": true,
+      "firstName": "Lab",
+      "lastName": "Student",
+      "credentials": [
+        { "type": "password", "value": "Orbit-2026-SSO!", "temporary": false }
+      ],
+      "realmRoles": ["grafana-admin"]
+    }
+  ]
+}
