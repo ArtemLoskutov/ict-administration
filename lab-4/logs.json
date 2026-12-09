@@ -1,0 +1,282 @@
+[
+  {
+    "timestamp": "2026-12-09T15:20:00Z",
+    "level": "INFO",
+    "service": "api-gateway",
+    "message": "Incoming request POST /api/orders; status=201; item=coconut; duration_ms=24",
+    "trace_id": "trc-a91f0c2d"
+  },
+  {
+    "timestamp": "2026-12-09T15:20:15Z",
+    "level": "INFO",
+    "service": "user-service",
+    "message": "Order ORD-2042 created; cargo=coconut; destination=low-earth-orbit",
+    "trace_id": "trc-a91f0c2d"
+  },
+  {
+    "timestamp": "2026-12-09T15:20:30Z",
+    "level": "INFO",
+    "service": "inventory-service",
+    "message": "Stock reservation completed; item=coconut; quantity=1",
+    "trace_id": "trc-a91f0c2d"
+  },
+  {
+    "timestamp": "2026-12-09T15:20:45Z",
+    "level": "INFO",
+    "service": "payment-service",
+    "message": "Payment authorization started; provider=demo-pay; order=ORD-2042",
+    "trace_id": "trc-a91f0c2d"
+  },
+  {
+    "timestamp": "2026-12-09T15:21:00Z",
+    "level": "INFO",
+    "service": "payment-service",
+    "message": "Payment authorized; order=ORD-2042; amount=4.50 EUR",
+    "trace_id": "trc-a91f0c2d"
+  },
+  {
+    "timestamp": "2026-12-09T15:21:15Z",
+    "level": "INFO",
+    "service": "picker-service",
+    "message": "Kafka event order.created consumed; order=ORD-2042; partition=0",
+    "trace_id": "trc-a91f0c2d"
+  },
+  {
+    "timestamp": "2026-12-09T15:21:30Z",
+    "level": "INFO",
+    "service": "launch-control",
+    "message": "Cargo manifest accepted; item=coconut; payload_slot=01",
+    "trace_id": "trc-a91f0c2d"
+  },
+  {
+    "timestamp": "2026-12-09T15:21:45Z",
+    "level": "INFO",
+    "service": "telemetry",
+    "message": "Delivery confirmed; cargo=coconut; vehicle_status=nominal",
+    "trace_id": "trc-a91f0c2d"
+  },
+  {
+    "timestamp": "2026-12-09T15:22:00Z",
+    "level": "INFO",
+    "service": "api-gateway",
+    "message": "Incoming request POST /api/orders; status=201; item=space-tesla; duration_ms=37",
+    "trace_id": "trc-b02d7e11"
+  },
+  {
+    "timestamp": "2026-12-09T15:22:15Z",
+    "level": "INFO",
+    "service": "user-service",
+    "message": "Order ORD-2043 created; cargo=Tesla Roadster; destination=solar-orbit",
+    "trace_id": "trc-b02d7e11"
+  },
+  {
+    "timestamp": "2026-12-09T15:22:30Z",
+    "level": "WARN",
+    "service": "inventory-service",
+    "message": "Low stock level detected; item=space-tesla-battery-kit; remaining=2",
+    "trace_id": "trc-b02d7e11"
+  },
+  {
+    "timestamp": "2026-12-09T15:22:45Z",
+    "level": "INFO",
+    "service": "payment-service",
+    "message": "Payment authorization started; provider=demo-pay; order=ORD-2043",
+    "trace_id": "trc-b02d7e11"
+  },
+  {
+    "timestamp": "2026-12-09T15:23:00Z",
+    "level": "ERROR",
+    "service": "payment-service",
+    "message": "Payment provider timeout after 3000 ms; order=ORD-2043",
+    "trace_id": "trc-b02d7e11"
+  },
+  {
+    "timestamp": "2026-12-09T15:23:15Z",
+    "level": "WARN",
+    "service": "checkout-service",
+    "message": "Order ORD-2043 remains in PAYMENT_PENDING state; retry scheduled",
+    "trace_id": "trc-b02d7e11"
+  },
+  {
+    "timestamp": "2026-12-09T15:23:30Z",
+    "level": "INFO",
+    "service": "payment-service",
+    "message": "Payment authorization succeeded on retry; order=ORD-2043",
+    "trace_id": "trc-b02d7e11"
+  },
+  {
+    "timestamp": "2026-12-09T15:23:45Z",
+    "level": "INFO",
+    "service": "api-gateway",
+    "message": "Incoming request POST /api/orders; status=201; item=nanosatellite; duration_ms=31",
+    "trace_id": "trc-c38a6f90"
+  },
+  {
+    "timestamp": "2026-12-09T15:24:00Z",
+    "level": "INFO",
+    "service": "user-service",
+    "message": "Order ORD-2044 created; cargo=nanosatellite; mission=Orbita-7",
+    "trace_id": "trc-c38a6f90"
+  },
+  {
+    "timestamp": "2026-12-09T15:24:15Z",
+    "level": "INFO",
+    "service": "inventory-service",
+    "message": "Satellite package reserved; item=Orbita-7; mass_kg=4.8",
+    "trace_id": "trc-c38a6f90"
+  },
+  {
+    "timestamp": "2026-12-09T15:24:30Z",
+    "level": "INFO",
+    "service": "picker-service",
+    "message": "Kafka event order.created consumed; order=ORD-2044; consumer_group=picker",
+    "trace_id": "trc-c38a6f90"
+  },
+  {
+    "timestamp": "2026-12-09T15:24:45Z",
+    "level": "WARN",
+    "service": "telemetry",
+    "message": "Telemetry signal quality below target; signal_db=-82; threshold_db=-80",
+    "trace_id": "trc-c38a6f90"
+  },
+  {
+    "timestamp": "2026-12-09T15:25:00Z",
+    "level": "ERROR",
+    "service": "telemetry",
+    "message": "Primary telemetry channel lost; switching to backup channel",
+    "trace_id": "trc-c38a6f90"
+  },
+  {
+    "timestamp": "2026-12-09T15:25:15Z",
+    "level": "INFO",
+    "service": "telemetry",
+    "message": "Backup telemetry channel established; packet_loss_percent=0.2",
+    "trace_id": "trc-c38a6f90"
+  },
+  {
+    "timestamp": "2026-12-09T15:25:30Z",
+    "level": "INFO",
+    "service": "api-gateway",
+    "message": "Incoming request GET /health; status=200; duration_ms=3",
+    "trace_id": "trc-d4e18a73"
+  },
+  {
+    "timestamp": "2026-12-09T15:25:45Z",
+    "level": "INFO",
+    "service": "observability",
+    "message": "Prometheus scrape completed; target=orbital-api; scrape_duration_ms=12",
+    "trace_id": "trc-d4e18a73"
+  },
+  {
+    "timestamp": "2026-12-09T15:26:00Z",
+    "level": "INFO",
+    "service": "observability",
+    "message": "Application metrics endpoint responded; endpoint=/metrics; status=200",
+    "trace_id": "trc-d4e18a73"
+  },
+  {
+    "timestamp": "2026-12-09T15:26:15Z",
+    "level": "INFO",
+    "service": "kafka-broker",
+    "message": "Broker is online; cluster_mode=KRaft; active_partitions=3",
+    "trace_id": "trc-d4e18a73"
+  },
+  {
+    "timestamp": "2026-12-09T15:26:30Z",
+    "level": "INFO",
+    "service": "picker-service",
+    "message": "Consumer group picker is stable; current_lag=0",
+    "trace_id": "trc-d4e18a73"
+  },
+  {
+    "timestamp": "2026-12-09T15:26:45Z",
+    "level": "WARN",
+    "service": "api-gateway",
+    "message": "Upstream response took 920 ms; upstream=picker-service; threshold_ms=500",
+    "trace_id": "trc-e55b913a"
+  },
+  {
+    "timestamp": "2026-12-09T15:27:00Z",
+    "level": "WARN",
+    "service": "picker-service",
+    "message": "Delivery queue processing delayed; pending_messages=18",
+    "trace_id": "trc-e55b913a"
+  },
+  {
+    "timestamp": "2026-12-09T15:27:15Z",
+    "level": "INFO",
+    "service": "picker-service",
+    "message": "Retrying delivery event; attempt=2; order=ORD-2045",
+    "trace_id": "trc-e55b913a"
+  },
+  {
+    "timestamp": "2026-12-09T15:27:30Z",
+    "level": "ERROR",
+    "service": "launch-control",
+    "message": "Launch preparation endpoint returned HTTP 503; subsystem=payload-check",
+    "trace_id": "trc-e55b913a"
+  },
+  {
+    "timestamp": "2026-12-09T15:27:45Z",
+    "level": "WARN",
+    "service": "launch-control",
+    "message": "Payload check postponed until subsystem recovery",
+    "trace_id": "trc-e55b913a"
+  },
+  {
+    "timestamp": "2026-12-09T15:28:00Z",
+    "level": "INFO",
+    "service": "launch-control",
+    "message": "Payload check completed successfully after retry; order=ORD-2045",
+    "trace_id": "trc-e55b913a"
+  },
+  {
+    "timestamp": "2026-12-09T15:28:15Z",
+    "level": "WARN",
+    "service": "kafka-broker",
+    "message": "Temporary connection interruption detected from picker-service",
+    "trace_id": "trc-f6072b4c"
+  },
+  {
+    "timestamp": "2026-12-09T15:28:30Z",
+    "level": "WARN",
+    "service": "picker-service",
+    "message": "Consumer group rebalance started; reason=member_reconnected",
+    "trace_id": "trc-f6072b4c"
+  },
+  {
+    "timestamp": "2026-12-09T15:28:45Z",
+    "level": "ERROR",
+    "service": "picker-service",
+    "message": "Failed to consume delivery event; reason=broker_request_timeout",
+    "trace_id": "trc-f6072b4c"
+  },
+  {
+    "timestamp": "2026-12-09T15:29:00Z",
+    "level": "INFO",
+    "service": "picker-service",
+    "message": "Consumer reconnect attempt started; attempt=1",
+    "trace_id": "trc-f6072b4c"
+  },
+  {
+    "timestamp": "2026-12-09T15:29:15Z",
+    "level": "INFO",
+    "service": "kafka-broker",
+    "message": "Consumer connection restored; client=picker-service",
+    "trace_id": "trc-f6072b4c"
+  },
+  {
+    "timestamp": "2026-12-09T15:29:30Z",
+    "level": "INFO",
+    "service": "picker-service",
+    "message": "Consumer group picker is stable; assigned_partitions=3",
+    "trace_id": "trc-f6072b4c"
+  },
+  {
+    "timestamp": "2026-12-09T15:29:45Z",
+    "level": "INFO",
+    "service": "api-gateway",
+    "message": "Readiness probe passed; status=200; service=orbital-delivery",
+    "trace_id": "trc-f6072b4c"
+  }
+]

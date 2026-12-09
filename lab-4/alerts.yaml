@@ -1,0 +1,29 @@
+groups:
+  - name: elasticsearch-lab-alerts
+    rules:
+      - alert: ElasticsearchExporterUnavailable
+        expr: up{job="elasticsearch"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Elasticsearch exporter is unavailable"
+          description: "Prometheus cannot scrape the Elasticsearch exporter. Monitoring data is unavailable."
+
+      - alert: ElasticsearchJvmHeapUsageHigh
+        expr: sum without (area) (elasticsearch_jvm_memory_used_bytes{area="heap"}) / sum without (area) (elasticsearch_jvm_memory_max_bytes) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elasticsearch JVM heap usage is high"
+          description: "JVM heap usage has been above 85% for at least five minutes."
+
+      - alert: ElasticsearchDiskSpaceLow
+        expr: elasticsearch_filesystem_data_available_bytes / elasticsearch_filesystem_data_size_bytes < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elasticsearch data disk is running out of space"
+          description: "Less than 15% of the Elasticsearch data filesystem is available."
