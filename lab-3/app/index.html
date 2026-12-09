@@ -81,6 +81,7 @@
   </section>
 </main>
 <script>
+  let loadCountInit = false;
   async function request(url, options = {}) {
     const response = await fetch(url, options);
     const data = await response.json();
@@ -107,7 +108,10 @@
       const data = await request("/api/status");
       showNode("write", data.write_target);
       showNode("read", data.read_target);
-      document.getElementById("loadCount").value = data.load_rows;
+      if (!loadCountInit){
+        document.getElementById("loadCount").value = data.load_rows;
+        loadCountInit = true;
+      }
     } catch (error) {
       document.getElementById("notice").textContent = error.message;
     }

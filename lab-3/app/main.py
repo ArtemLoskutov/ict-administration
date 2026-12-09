@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from psycopg.rows import dict_row
+import time
 
 POSTGRES_DB = os.getenv("POSTGRES_DB", "replication_lab")
 APP_USER = os.getenv("APP_USER", "app_user")
@@ -39,7 +40,7 @@ class RecordRequest(BaseModel):
 
 
 class LoadRequest(BaseModel):
-    count: int = Field(default=LOAD_ROWS, ge=1, le=10000)
+    count: int = Field(default=LOAD_ROWS, ge=1, le=1000000)
 
 
 def get_records() -> list[dict[str, Any]]:
@@ -58,7 +59,6 @@ def write_record(message: str) -> dict[str, Any]:
             (message,),
         ).fetchone()
         return row
-
 
 def node_status(host: str) -> dict[str, Any]:
     try:
@@ -119,18 +119,41 @@ def create_record(request: RecordRequest):
 
 @app.post("/api/load")
 def create_load(request: LoadRequest):
+    BATCH_SIZE = 500
+    BATCH_PAUSE = 0.05
     try:
+        inserted = 0
         with psycopg.connect(WRITE_DSN) as connection:
-            connection.execute(
-                "INSERT INTO records (message) "
-                "SELECT 'Нагрузочная запись #' || number "
-                "FROM generate_series(1, %s) AS series(number)",
-                (request.count,),
-            )
+            for start in range(1, request.count + 1, BATCH_SIZE):
+                end = min(start + BATCH_SIZE - 1, request.count)
+
+                connection.execute(
+                    "INSERT INTO records (message) "
+                    "SELECT 'Нагрузочная запись #' || number "
+                    "FROM generate_series(%s::integer, %s::integer) AS series(number)",
+                    (start, end),
+                )
+
+                connection.commit()
+
+                inserted += end - start + 1
+
+                if end < request.count:
+                    time.sleep(BATCH_PAUSE)
+
         return {
             "message": "Пакет записей отправлен в Primary",
-            "inserted": request.count,
+            "inserted": inserted,
             "write_target": WRITE_DB_HOST,
         }
+
     except psycopg.Error as error:
-        raise HTTPException(status_code=503, detail="Primary is unavailable for writes") from error
+        print(
+            f"LOAD ERROR: {type(error).__name__}: {error}",
+            flush=True
+        )
+        raise HTTPException(
+            status_code=503,
+            detail=f"Load failed: {type(error).__name__}: {error}"
+        ) from error
+

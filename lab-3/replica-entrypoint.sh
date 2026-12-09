@@ -7,7 +7,30 @@ set -Eeuo pipefail
 : "${REPLICATION_USER:=replicator}"
 : "${REPLICATION_PASSWORD:?REPLICATION_PASSWORD must be set}"
 
-# Первый запуск: ждём Primary и получаем его базовую копию.
+TEMP_PASSFILE="/var/lib/postgresql/.pgpass"
+DATA_PASSFILE="${PGDATA}/.pgpass"
+
+escape_pgpass_field() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  value="${value//:/\\:}"
+  printf '%s' "$value"
+}
+
+write_pgpass() {
+  local path="$1"
+
+  install -o postgres -g postgres -m 0600 /dev/null "$path"
+  printf '%s:%s:replication:%s:%s\n' \
+    "$(escape_pgpass_field "$PRIMARY_HOST")" \
+    "$(escape_pgpass_field "$PRIMARY_PORT")" \
+    "$(escape_pgpass_field "$REPLICATION_USER")" \
+    "$(escape_pgpass_field "$REPLICATION_PASSWORD")" \
+    > "$path"
+  chown postgres:postgres "$path"
+  chmod 0600 "$path"
+}
+
 if [ ! -s "$PGDATA/PG_VERSION" ]; then
   echo "Replica data directory is empty. Waiting for primary ${PRIMARY_HOST}:${PRIMARY_PORT}..."
   until pg_isready -h "$PRIMARY_HOST" -p "$PRIMARY_PORT"; do
@@ -17,16 +40,9 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
   mkdir -p "$PGDATA"
   chown postgres:postgres "$PGDATA"
 
-  # pg_basebackup -R создаёт standby.signal и primary_conninfo.
-  # Пароль сначала временно кладём в .pgpass, чтобы он не попал в conninfo.
-  install -o postgres -g postgres -m 0600 /dev/null /var/lib/postgresql/.pgpass
-  printf '%s:%s:replication:%s:%s\n' \
-    "$PRIMARY_HOST" "$PRIMARY_PORT" "$REPLICATION_USER" "$REPLICATION_PASSWORD" \
-    > /var/lib/postgresql/.pgpass
-  chown postgres:postgres /var/lib/postgresql/.pgpass
-  chmod 0600 /var/lib/postgresql/.pgpass
+  write_pgpass "$TEMP_PASSFILE"
 
-  gosu postgres env PGPASSFILE=/var/lib/postgresql/.pgpass \
+  gosu postgres env PGPASSFILE="$TEMP_PASSFILE" \
     pg_basebackup \
       --host="$PRIMARY_HOST" \
       --port="$PRIMARY_PORT" \
@@ -37,15 +53,17 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
       --progress \
       --write-recovery-conf
 
-  # Сохраняем пароль внутри постоянного PGDATA volume, чтобы standby
-  # могла подключиться к Primary после пересоздания контейнера.
-  install -o postgres -g postgres -m 0600 /var/lib/postgresql/.pgpass "$PGDATA/.pgpass"
   echo "Base backup completed. Replica will start in standby mode."
 fi
 
-# PGPASSFILE остаётся доступным процессу PostgreSQL и переживает recreation контейнера.
-if [ -f "$PGDATA/.pgpass" ]; then
-  export PGPASSFILE="$PGDATA/.pgpass"
+write_pgpass "$DATA_PASSFILE"
+export PGPASSFILE="$DATA_PASSFILE"
+
+rm -f "$TEMP_PASSFILE"
+
+if [ -f "$PGDATA/postgresql.auto.conf" ]; then
+    sed -i "s|/var/lib/postgresql/\.pgpass|${PGDATA}/.pgpass|g" \
+        "$PGDATA/postgresql.auto.conf"
 fi
 
 exec /usr/local/bin/docker-entrypoint.sh "$@"
